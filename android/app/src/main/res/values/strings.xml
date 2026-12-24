@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">הקלה עכשיו</string>
+    <string name="widget_desc">מצב הקווים L1, L3 ו-L4 בירושלים</string>
+    <string name="refresh">רענון</string>
+    <string name="open_msg">לחיצה לפתיחת ההודעה</string>
+</resources>

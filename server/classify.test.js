@@ -1,0 +1,24 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { lineStates, impact, dateRange } from './classify.js';
+import { isRunning } from './hours.js';
+const M = (line, content, o = {}) => ({ line, active: true, routine: false, timestamp: '24/12/2026 17:23', he: { text: o.text || 'שינויים בתנועת הרכבות', content }, ...o });
+const st = (ms, d = 20261224) => { const r = lineStates(ms, d); return ['L1', 'L3', 'L4'].map(l => r[l].state).join(' '); };
+// Real notices published by Cfir, December 2026
+const teddy = M('ALL', `נוסעות ונוסעים יקרים,\nבמוצאי שבת, 26.12.26, תתקיים היערכות תפעולית ייעודית בקווים L3‏ ו- L4‏ לרגל משחק הכדורגל בטדי, ויחולו שינויים זמניים בשירותי הרכבת הקלה:\n\nקו L3‏ יפעל מתחילת השירות באופן זמני בין התחנה המרכזית (בנייני האומה) לבין תחנת הגן הטכנולוגי מלחה.\n\nבין השעות 21:00-22:15 לערך, יפעל הקו במתכונת מיוחדת בהתאם להנחיות המשטרה. לאחר מכן יתחדש השירות הסדיר בהדרגה, והקו יחזור לפעול עד שער שכם.\n\nקו L4‏ יפעל מתחילת השירות באופן זמני בין התחנה המרכזית (בנייני האומה) לבין תחנת גילה – מערב. הקו יחזור לשירות סדיר עד תחנת הטורים בשעה 21:00 לערך.\n\nקו L1‏ יפעל כסדרו לאורך כל שעות הפעילות.\n\nהמעבר בין קו L1‏ לקווים L3‏ ו- L4‏ יתבצע בתחנה המרכזית (בנייני האומה).`);
+const l3 = M('L3', 'שירות הרכבת הקלה בקו L3‏ (הטורים – הגן הטכנולוגי מלחה) פועל זמנית בין התחנות התחנה המרכזית (בנייני האומה) והגן הטכנולוגי מלחה.\nעם חזרת השירות לפעילות מלאה, הרכבת תשוב לפעול כסדרה לאורך כל הקו.');
+const l4down = M('L4', 'בעקבות חסימת מסילות באזור בית צפאפא, צוותי התחזוקה מטפלים באירוע בהתאם להנחיות הבטיחות.\nבשל כך, השירות אינו פועל זמנית לאורך כל קו L4‏ (הטורים – גילה – מערב). השירות המלא יתחדש עם סיום הטיפול באירוע.');
+const l1two = M('L1', 'בעקבות הפגנה, קו L1  פועל באופן זמני בין התחנות נווה יעקב וגבעת המבתר ובין התחנות העירייה והדסה עין כרם.');
+const l1split = M('L1', 'בעקבות תאונת דרכים באזור תחנה קריית משה ובהנחיית המשטרה, הופסק שירות הרכבות הקלות בין התחנות: התחנה המרכזית עד כיכר דניה. \n הרכבת תפעל במתכונת שירות חלקי בין התחנות: \n נווה יעקב עד התחנה המרכזית');
+const refund = M('ALL', 'נוסעות ונוסעים אשר נסעו ברכבת הקלה ונגבה מהם בטעות שני תשלומים זכאים להחזר.', { text: 'החזר עבור גביית יתר' });
+test('future event does not colour the lines today', () => { assert.equal(st([teddy]), 'ok ok ok'); const r = lineStates([teddy], 20261224); assert.equal(r.L3.planned.date, 20261226); assert.equal(r.L4.planned.date, 20261226); assert.equal(r.L1.planned, null); });
+test('event day', () => assert.equal(st([teddy], 20261226), 'ok partial partial'));
+test('expired event', () => assert.equal(st([teddy], 20261227), 'ok ok ok'));
+test('partial / down', () => { assert.equal(st([l3, l4down]), 'ok partial down'); assert.equal(st([l1two]), 'partial ok ok'); assert.equal(st([l1split]), 'partial ok ok'); });
+test('closed or hidden', () => assert.equal(st([{ ...l3, routine: true }, { ...l4down, active: false }]), 'ok ok ok'));
+test('information only', () => assert.equal(st([refund]), 'ok ok ok'));
+test('all lines stopped', () => assert.equal(st([M('ALL', 'עקב תקלת תקשורת שירות הרכבת הקלה אינו פועל.')]), 'down down down'));
+test('dates', () => { assert.deepEqual(dateRange('בין התאריכים 06-25.07.2026'), [20260706, 20260725]); assert.equal(dateRange('21:00-22:15'), null); });
+test('hours', () => { const t = s => isRunning(new Date(s + '+02:00'));
+  assert.equal(t('2026-12-24T19:49'), true); assert.equal(t('2026-12-25T01:30'), true); assert.equal(t('2026-12-25T03:00'), false);
+  assert.equal(t('2026-12-25T13:00'), true); assert.equal(t('2026-12-25T17:00'), false); assert.equal(t('2026-12-26T12:00'), false);
+  assert.equal(t('2026-12-26T18:30'), true); assert.equal(t('2026-12-28T00:30'), false); assert.equal(isRunning(new Date('2026-09-21T12:00+03:00')), false); });

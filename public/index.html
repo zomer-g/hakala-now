@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>הקלה עכשיו: מצב הרכבת הקלה בירושלים</title><meta name="description" content="מצב הקווים L1, L3 ו-L4 של הרכבת הקלה בירושלים, ווידג'ט לאנדרואיד">
+<style>
+:root{--bg:#f1f3f5;--card:#fff;--ink:#17212b;--mut:#5a6672;--line:#dfe4e8;--act:#0b6478;--ok:#2f9e44;--partial:#f2a900;--down:#d92d20;--closed:#9aa5af;--unknown:#9aa5af;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#11171d;--card:#1b242c;--ink:#edf1f4;--mut:#a3afba;--line:#303b45;--act:#58b8cc}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,"Segoe UI",Arial,sans-serif;text-align:right}
+main{max-width:620px;margin:auto;padding:28px 16px 48px}h1{font-size:30px;line-height:1.2;margin:0 0 4px}h2{font-size:21px;margin:0 0 8px}p{margin:0 0 12px}.mut{color:var(--mut);font-size:15px}
+#lines{margin:20px 0 32px;background:var(--card);border-radius:16px;overflow:hidden}.l{padding:16px;border-top:1px solid var(--line);scroll-margin-top:12px}.l:first-child{border:0}.l:target{outline:3px solid var(--act);outline-offset:-3px;border-radius:16px}
+.r{display:flex;align-items:center;gap:12px}.chip{font-weight:700;border-radius:99px;padding:3px 14px;color:#fff;direction:ltr}.n{flex:1;min-width:0}.s{display:flex;align-items:center;gap:8px;font-weight:700;white-space:nowrap}.d{width:18px;height:18px;border-radius:50%}
+details{margin-top:10px}summary{cursor:pointer;color:var(--act)}.msg{white-space:pre-line;margin:8px 0 0;overflow-wrap:anywhere}
+section{margin-bottom:32px}.get{display:flex;gap:22px;align-items:center;flex-wrap:wrap}.get img{width:170px;height:auto}.get div{flex:1;min-width:230px}
+.btn{display:inline-block;background:var(--act);color:#fff;text-decoration:none;font-weight:700;padding:11px 20px;border-radius:10px}@media(prefers-color-scheme:dark){.btn{color:#08222a}}a{color:var(--act)}a.btn{color:#fff}@media(prefers-color-scheme:dark){a.btn{color:#08222a}}ol{padding-right:22px;padding-left:0;margin:0 0 12px}.btn:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+</style></head><body><main>
+<h1>הקלה עכשיו</h1><p class="mut" id="t" role="status">טוען את מצב הקווים...</p><div id="lines"></div>
+<section class="get"><img src="/widget.png" alt="הווידג'ט: שלושת הקווים עם עיגול צבעוני ומצב לכל קו"><div><h2>וידג'ט לאנדרואיד</h2><p>מצב שלושת הקווים ישר על מסך הבית. מתאים לאנדרואיד 8 ומעלה.</p><a class="btn" href="/hakala-now.apk">הורדת האפליקציה</a></div></section>
+<section><h2>התקנה</h2><ol><li>מורידים את הקובץ ופותחים אותו.</li><li>אם הטלפון מבקש, מאשרים לדפדפן להתקין אפליקציות.</li><li>פותחים את "הקלה עכשיו" ולוחצים על "הוספת הווידג'ט".</li></ol><p class="mut">הווידג'ט מתעדכן בערך כל 15 דקות, ולחיצה על השעה מרעננת אותו מיד.</p></section>
+<section class="mut"><h2>על הנתונים</h2><p>המצב נקבע אוטומטית לפי <a href="https://cfir.co.il/updates">הודעות השירות של כפיר</a>, שנבדקות כל דקה. "סדיר" פירושו שאין הודעה פתוחה על שיבוש, ולכן תקלה שעוד לא פורסמה לא תופיע. שעות הפעילות הן הערכה.</p><p>זה פרויקט עצמאי ולא שירות רשמי של כפיר. האפליקציה לא אוספת מידע אישי.</p></section>
+</main><script>
+const $=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const box=document.getElementById('lines'),t=document.getElementById('t');let first=true;
+const det=(h,m)=>{const d=$('details');d.append($('summary','',h),$('p','msg',m.text),$('p','mut','פורסם: '+m.published));return d};
+const day=n=>`${n%100}.${Math.floor(n/100)%100}`;
+async function load(){try{const j=await(await fetch('/api/status')).json();const open=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.k));box.replaceChildren();
+for(const l of j.lines){const e=$('div','l');e.id=l.id;const r=$('div','r'),c=$('span','chip',l.id);c.style.background=l.color;if(l.id!=='L1')c.style.color='#17212b';const s=$('span','s',l.label),d=$('span','d');d.style.background=`var(--${l.state})`;s.append(d);r.append(c,$('span','n',l.name),s);e.append(r);
+const add=(k,h,m)=>{const x=det(h,m);x.dataset.k=l.id+k;x.open=open.has(l.id+k)||(first&&location.hash==='#'+l.id);e.append(x)};
+if(l.message&&l.state!=='closed')add('m',l.message.title,l.message);if(l.planned)add('p','שינוי מתוכנן ב-'+day(l.planned.date),l.planned);box.append(e)}
+t.textContent=j.updatedAt?'נבדק ב-'+new Date(j.updatedAt).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jerusalem'}):'אין כרגע חיבור למקור הנתונים';
+if(first&&location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();first=false}catch{t.textContent='לא הצלחנו לטעון את המצב. ננסה שוב בעוד דקה.'}}
+load();setInterval(load,60000);
+</script></body></html>
