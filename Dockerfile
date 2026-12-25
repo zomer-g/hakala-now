@@ -15,6 +15,6 @@ COPY package.json ./
 RUN npm install --omit=dev --no-audit --no-fund
 COPY server server
 COPY public public
-RUN node --test server/classify.test.js
+RUN node --test server/classify.test.js server/limit.test.js
 COPY --from=android /unsigned.apk /widget.png /apksigner.jar ./
 CMD ["node","server/index.js"]

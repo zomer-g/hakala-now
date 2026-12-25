@@ -35,6 +35,8 @@
 - `/api/history/status`, `/api/history/messages`, `/api/history/coverage`: ההיסטוריה, ב-JSON או עם `format=csv`
 - `/mcp`: שרת MCP לקריאה בלבד, בלי הזדהות
 
+יש מגבלת קצב לכל כתובת IP, שמוגדרת ב-`server/limit.js`. הכתובות נספרות בזיכרון למשך דקה ולא נשמרות.
+
 ## הרצה
 
 </div>

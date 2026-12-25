@@ -1,7 +1,7 @@
 import http from 'node:http'; import fs from 'node:fs'; import { execFile } from 'node:child_process'; import { promisify } from 'node:util';
 import pg from 'pg';
 import { LINES, lineStates } from './classify.js'; import { isRunning, jlm } from './hours.js';
-import { LABEL, SCHEMA, SETS, COLUMNS, BadRequest, parse, csv, savePoll, saveState } from './history.js'; import { handle } from './mcp.js';
+import { LABEL, SCHEMA, SETS, COLUMNS, BadRequest, parse, csv, savePoll, saveState } from './history.js'; import { handle } from './mcp.js'; import { LIMITS, client, take } from './limit.js';
 const run = promisify(execFile);
 const SRC = 'https://api.cfir.co.il/update_massages/list/', OFFICIAL = 'https://cfir.co.il/updates';
 const SITE = process.env.XHOSTD_URL || 'https://hakala-now-zomerg.xhostd.app';
@@ -55,12 +55,19 @@ async function signApk() {
   console.log('apk signed', apk.length, stdout.match(/SHA-256 digest: (\w+)/)?.[1]);
 }
 const file = f => fs.readFileSync(new URL('../public/' + f, import.meta.url)), page = file('index.html'), dataPage = file('data.html');
-const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, accept, authorization, mcp-protocol-version, mcp-session-id, last-event-id' };
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-expose-headers': 'ratelimit-limit, ratelimit-remaining, ratelimit-reset, retry-after', 'access-control-allow-headers': 'content-type, accept, authorization, mcp-protocol-version, mcp-session-id, last-event-id' };
 async function body(req) { let n = 0; const b = []; for await (const c of req) { if ((n += c.length) > 65536) throw new BadRequest('body too large'); b.push(c); } return Buffer.concat(b).toString(); }
 const send = (res, code, type, body, h = {}) => { res.writeHead(code, { 'content-type': type, 'x-content-type-options': 'nosniff', ...h }); res.end(body); };
 http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x'), p = u.pathname, J = 'application/json; charset=utf-8';
   try {
+    const kind = p === '/api/status' ? 'status' : p === '/mcp' ? 'mcp' : /^\/api\/(log|history\/)/.test(p) ? 'data' : null, who = client(req.headers['x-forwarded-for']);
+    if (kind && req.method !== 'OPTIONS') {
+      const t = take(kind, who, u.searchParams.get('format') === 'csv' ? 5 : 1);
+      res.setHeader('ratelimit-limit', t.limit); res.setHeader('ratelimit-remaining', t.remaining); res.setHeader('ratelimit-reset', t.reset);
+      if (!t.ok) return send(res, 429, J, JSON.stringify({ error: `Too many requests. Try again in ${t.reset} seconds.` }), { ...CORS, 'retry-after': t.reset, 'cache-control': 'no-store' });
+    }
+    if (p === '/api/limits') return send(res, 200, J, JSON.stringify({ per_minute: LIMITS, csv_counts_as: 5, you: who }), { ...CORS, 'cache-control': 'no-store' });
     if (p === '/') return send(res, 200, 'text/html; charset=utf-8', page, { 'cache-control': 'max-age=60' });
     if (p === '/api/status') return send(res, 200, J, JSON.stringify(status()), { 'cache-control': 'public, max-age=30', 'access-control-allow-origin': '*' });
     if (req.method === 'OPTIONS') return send(res, 204, 'text/plain', '', CORS);
