@@ -69,7 +69,7 @@ http.createServer(async (req, res) => {
     }
     if (p === '/api/limits') return send(res, 200, J, JSON.stringify({ per_minute: LIMITS, csv_counts_as: 5, you: who }), { ...CORS, 'cache-control': 'no-store' });
     if (p === '/') return send(res, 200, 'text/html; charset=utf-8', page, { 'cache-control': 'max-age=60' });
-    if (p === '/api/status') return send(res, 200, J, JSON.stringify(status()), { 'cache-control': 'public, max-age=30', 'access-control-allow-origin': '*' });
+    if (p === '/api/status') return send(res, 200, J, JSON.stringify(status()), { 'cache-control': 'public, max-age=10', 'access-control-allow-origin': '*' });
     if (req.method === 'OPTIONS') return send(res, 204, 'text/plain', '', CORS);
     if (p === '/data') return send(res, 200, 'text/html; charset=utf-8', dataPage, { 'cache-control': 'max-age=60' });
     const set = p === '/api/log' ? 'status' : /^\/api\/history\/(status|messages|coverage)$/.exec(p)?.[1];
@@ -97,5 +97,6 @@ try {
   await db?.query(SCHEMA);
   for (const r of (await db?.query('select distinct on (line) line,state from status_log order by line,id desc'))?.rows || []) prev[r.line] = r.state;
 } catch (e) { console.error('db init', e.message); }
-await poll(); setInterval(poll, 60000);
+const EVERY = 30000; // how often Cfir is checked
+(async function loop() { const t = Date.now(); await poll().catch(e => console.error('poll', e.message)); setTimeout(loop, Math.max(5000, EVERY - (Date.now() - t))); })();
 signApk().catch(e => console.error('sign', String(e.message).slice(0, 300)));

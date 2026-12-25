@@ -16,7 +16,7 @@ section{margin-bottom:32px}.get{display:flex;gap:22px;align-items:center;flex-wr
 <section class="get"><img src="/widget.png" alt="הווידג'ט: שלושת הקווים עם עיגול צבעוני ומצב לכל קו"><div><h2>וידג'ט לאנדרואיד</h2><p>מצב שלושת הקווים ישר על מסך הבית. מתאים לאנדרואיד 8 ומעלה.</p><a class="btn" href="/hakala-now.apk">הורדת האפליקציה</a></div></section>
 <section><h2>התקנה</h2><ol><li>מורידים את הקובץ ופותחים אותו.</li><li>אם הטלפון מבקש, מאשרים לדפדפן להתקין אפליקציות.</li><li>פותחים את "הקלה עכשיו" ולוחצים על "הוספת הווידג'ט".</li></ol><p class="mut">הווידג'ט מתעדכן בערך כל 15 דקות, ולחיצה על השעה מרעננת אותו מיד.</p></section>
 <section><h2>היסטוריה ונתונים פתוחים</h2><p>אפשר <a href="/data">להוריד את ההיסטוריה או להתחבר אליה</a> דרך API ו-MCP.</p></section>
-<section class="mut"><h2>על הנתונים</h2><p>המצב נקבע אוטומטית לפי <a href="https://cfir.co.il/updates">הודעות השירות של כפיר</a>, שנבדקות כל דקה. "סדיר" פירושו שאין הודעה פתוחה על שיבוש, ולכן תקלה שעוד לא פורסמה לא תופיע. שעות הפעילות הן הערכה.</p><p>זה פרויקט עצמאי ולא שירות רשמי של כפיר. האפליקציה לא אוספת מידע אישי.</p></section>
+<section class="mut"><h2>על הנתונים</h2><p>המצב נקבע אוטומטית לפי <a href="https://cfir.co.il/updates">הודעות השירות של כפיר</a>, שנבדקות כל 30 שניות. "סדיר" פירושו שאין הודעה פתוחה על שיבוש, ולכן תקלה שעוד לא פורסמה לא תופיע. שעות הפעילות הן הערכה.</p><p>זה פרויקט עצמאי ולא שירות רשמי של כפיר. האפליקציה לא אוספת מידע אישי.</p></section>
 </main><script>
 const $=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const box=document.getElementById('lines'),t=document.getElementById('t');let first=true;
@@ -27,6 +27,6 @@ for(const l of j.lines){const e=$('div','l');e.id=l.id;const r=$('div','r'),c=$(
 const add=(k,h,m)=>{const x=det(h,m);x.dataset.k=l.id+k;x.open=open.has(l.id+k)||(first&&location.hash==='#'+l.id);e.append(x)};
 if(l.message&&l.state!=='closed')add('m',l.message.title,l.message);if(l.planned)add('p','שינוי מתוכנן ב-'+day(l.planned.date),l.planned);box.append(e)}
 t.textContent=j.updatedAt?'נבדק ב-'+new Date(j.updatedAt).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jerusalem'}):'אין כרגע חיבור למקור הנתונים';
-if(first&&location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();first=false}catch{t.textContent='לא הצלחנו לטעון את המצב. ננסה שוב בעוד דקה.'}}
-load();setInterval(load,60000);
+if(first&&location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();first=false}catch{t.textContent='לא הצלחנו לטעון את המצב. ננסה שוב בעוד חצי דקה.'}}
+load();setInterval(load,30000);
 </script></body></html>
