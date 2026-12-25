@@ -1,14 +1,14 @@
 import http from 'node:http'; import fs from 'node:fs'; import { execFile } from 'node:child_process'; import { promisify } from 'node:util';
 import pg from 'pg';
 import { LINES, lineStates } from './classify.js'; import { isRunning, jlm } from './hours.js';
+import { LABEL, SCHEMA, SETS, COLUMNS, BadRequest, parse, csv, savePoll, saveState } from './history.js'; import { handle } from './mcp.js';
 const run = promisify(execFile);
 const SRC = 'https://api.cfir.co.il/update_massages/list/', OFFICIAL = 'https://cfir.co.il/updates';
 const SITE = process.env.XHOSTD_URL || 'https://hakala-now-zomerg.xhostd.app';
 const META = { L1: ['נווה יעקב - הדסה עין כרם', '#D8232A'], L3: ['שער שכם - מלחה', '#F2B21B'], L4: ['הטורים - גילה', '#3FAE5A'] };
-const LABEL = { ok: 'סדיר', partial: 'שירות חלקי', down: 'מושבת', closed: 'אין שירות כעת', unknown: 'לא ידוע' };
 const STALE = 10 * 6e4;
 let messages = null, okAt = 0, lastErr = null, prev = {};
-const db = process.env.DATABASE_URL ? new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 2 }) : null;
+const db = process.env.DATABASE_URL ? new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 4 }) : null;
 db?.on('error', e => console.error('db', e.message));
 
 function status(now = new Date()) {
@@ -32,8 +32,9 @@ async function poll() {
   } catch (e) { lastErr = String(e.message); console.error('source', lastErr, e.cause?.code || ''); }
   for (const l of status().lines) if (prev[l.id] !== l.state) {
     prev[l.id] = l.state; console.log('state', l.id, l.state);
-    db?.query('insert into status_log(line,state,title) select $1::text,$2::text,$3::text where $2::text is distinct from (select state from status_log where line=$1::text order by id desc limit 1)', [l.id, l.state, l.message?.title || null]).catch(e => console.error('log', e.message));
+    if (db) await saveState(db, l.id, l.state, l.message?.title || null).catch(e => { delete prev[l.id]; console.error('log', e.message); });
   }
+  if (db) await savePoll(db, messages, !lastErr).then(n => n && console.log('archived', n)).catch(e => console.error('archive', e.message));
 }
 // The signing key is created once, kept in this project's database, and locked with the SIGNING_PASS secret.
 let apk = null;
@@ -53,22 +54,40 @@ async function signApk() {
   fs.rmSync(ks, { force: true }); apk = fs.readFileSync('/tmp/app.apk');
   console.log('apk signed', apk.length, stdout.match(/SHA-256 digest: (\w+)/)?.[1]);
 }
-const page = fs.readFileSync(new URL('../public/index.html', import.meta.url));
+const file = f => fs.readFileSync(new URL('../public/' + f, import.meta.url)), page = file('index.html'), dataPage = file('data.html');
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, accept, authorization, mcp-protocol-version, mcp-session-id, last-event-id' };
+async function body(req) { let n = 0; const b = []; for await (const c of req) { if ((n += c.length) > 65536) throw new BadRequest('body too large'); b.push(c); } return Buffer.concat(b).toString(); }
 const send = (res, code, type, body, h = {}) => { res.writeHead(code, { 'content-type': type, 'x-content-type-options': 'nosniff', ...h }); res.end(body); };
 http.createServer(async (req, res) => {
-  const p = new URL(req.url, 'http://x').pathname, J = 'application/json; charset=utf-8';
+  const u = new URL(req.url, 'http://x'), p = u.pathname, J = 'application/json; charset=utf-8';
   try {
     if (p === '/') return send(res, 200, 'text/html; charset=utf-8', page, { 'cache-control': 'max-age=60' });
     if (p === '/api/status') return send(res, 200, J, JSON.stringify(status()), { 'cache-control': 'public, max-age=30', 'access-control-allow-origin': '*' });
-    if (p === '/api/log') return send(res, 200, J, JSON.stringify(db ? (await db.query('select at,line,state,title from status_log order by id desc limit 200')).rows : []), { 'cache-control': 'max-age=60' });
+    if (req.method === 'OPTIONS') return send(res, 204, 'text/plain', '', CORS);
+    if (p === '/data') return send(res, 200, 'text/html; charset=utf-8', dataPage, { 'cache-control': 'max-age=60' });
+    const set = p === '/api/log' ? 'status' : /^\/api\/history\/(status|messages|coverage)$/.exec(p)?.[1];
+    if (set) {
+      if (!db) return send(res, 503, J, '{"error":"archive not available"}', CORS);
+      const q = Object.fromEntries(u.searchParams), asCsv = q.format === 'csv', o = parse(asCsv ? { limit: 50000, ...q } : q, asCsv ? 50000 : 5000);
+      const rows = await SETS[set](db, o), h = { ...CORS, 'cache-control': 'public, max-age=60' };
+      if (asCsv) return send(res, 200, 'text/csv; charset=utf-8', csv(COLUMNS[set], rows), { ...h, 'content-disposition': `attachment; filename="hakala-now-${set}.csv"` });
+      return send(res, 200, J, JSON.stringify({ source: OFFICIAL, timezone: 'Asia/Jerusalem', limit: o.limit, offset: o.offset, more: rows.length === o.limit, rows }), h);
+    }
+    if (p === '/mcp') {
+      if (req.method !== 'POST') return send(res, 405, J, '{"error":"use POST"}', { ...CORS, allow: 'POST, OPTIONS' });
+      let msg; const raw = await body(req);
+      try { msg = JSON.parse(raw); } catch { return send(res, 400, J, '{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}', CORS); }
+      const out = await handle(msg, { db, status });
+      return out ? send(res, 200, J, JSON.stringify(out), CORS) : send(res, 202, 'text/plain', '', CORS);
+    }
     if (p === '/healthz') return send(res, 200, J, JSON.stringify({ okAt, lastErr, apk: apk?.length || 0 }));
     if (p === '/widget.png') return send(res, 200, 'image/png', fs.readFileSync('/app/widget.png'), { 'cache-control': 'max-age=3600' });
     if (p === '/hakala-now.apk') return apk ? send(res, 200, 'application/vnd.android.package-archive', apk, { 'content-disposition': 'attachment; filename="hakala-now.apk"', 'cache-control': 'no-cache' }) : send(res, 503, 'text/plain; charset=utf-8', 'הקובץ עוד לא מוכן, נסו שוב בעוד דקה');
     send(res, 404, 'text/plain; charset=utf-8', 'לא נמצא');
-  } catch (e) { console.error(p, e.message); send(res, 500, 'text/plain', 'error'); }
+  } catch (e) { if (e instanceof BadRequest) return send(res, 400, J, JSON.stringify({ error: e.message }), CORS); console.error(p, e.message); send(res, 500, 'text/plain', 'error'); }
 }).listen(process.env.XHOSTD_HTTP_PORT || 8080, '0.0.0.0');
 try {
-  await db?.query('create table if not exists status_log(id bigserial primary key, at timestamptz not null default now(), line text not null, state text not null, title text); create table if not exists app_keys(name text primary key, data bytea not null)');
+  await db?.query(SCHEMA);
   for (const r of (await db?.query('select distinct on (line) line,state from status_log order by line,id desc'))?.rows || []) prev[r.line] = r.state;
 } catch (e) { console.error('db init', e.message); }
 await poll(); setInterval(poll, 60000);

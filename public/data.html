@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>הקלה עכשיו: היסטוריה ונתונים פתוחים</title><meta name="description" content="הורדה, API ו-MCP להיסטוריית השירות של הרכבת הקלה בירושלים">
+<style>
+:root{--bg:#f1f3f5;--card:#fff;--ink:#17212b;--mut:#5a6672;--line:#dfe4e8;--act:#0b6478;--on:#fff;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#11171d;--card:#1b242c;--ink:#edf1f4;--mut:#a3afba;--line:#303b45;--act:#58b8cc;--on:#08222a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,"Segoe UI",Arial,sans-serif;text-align:right}
+main{max-width:760px;margin:auto;padding:28px 16px 48px}h1{font-size:30px;line-height:1.2;margin:8px 0}h2{font-size:22px;margin:36px 0 8px}p{margin:0 0 12px}.mut{color:var(--mut);font-size:15px}a{color:var(--act)}
+.b{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}.b a{background:var(--act);color:var(--on);text-decoration:none;font-weight:700;padding:10px 18px;border-radius:10px}
+.t{overflow-x:auto;background:var(--card);border-radius:12px}table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:right;padding:10px 14px;border-top:1px solid var(--line);vertical-align:top}tr:first-child>*{border-top:0}
+code{font:15px ui-monospace,Consolas,monospace;direction:ltr;unicode-bidi:isolate}pre{background:var(--card);border-radius:12px;padding:14px;margin:0 0 12px;overflow-x:auto;direction:ltr;text-align:left}a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+</style></head><body><main>
+<a href="/">חזרה למצב הקווים</a><h1>היסטוריה ונתונים פתוחים</h1>
+<p>כאן נשמרים כל שינוי במצב הקווים וכל הודעת שירות של כפיר, כולל תיקונים והודעות שהוסרו. הגישה חופשית ובלי הרשמה.</p>
+<h2>הורדה</h2><div class="b"><a href="/api/history/status?format=csv">מצב הקווים (CSV)</a><a href="/api/history/messages?format=csv">הודעות השירות (CSV)</a></div><p class="mut">הקבצים נפתחים באקסל עם עברית תקינה.</p>
+<h2>API</h2><p>כל הכתובות מחזירות JSON. הוספת <code>format=csv</code> מחזירה קובץ.</p>
+<div class="t"><table><tr><th>כתובת</th><th>מה מתקבל</th></tr><tr><td><code>/api/status</code></td><td>המצב עכשיו</td></tr><tr><td><code>/api/history/status</code></td><td>כל מצב של כל קו: התחלה, סיום ומשך בדקות</td></tr><tr><td><code>/api/history/messages</code></td><td>הודעות השירות בעברית, באנגלית ובערבית</td></tr><tr><td><code>/api/history/coverage</code></td><td>כמה בדיקות הצליחו ונכשלו בכל יום</td></tr></table></div>
+<p style="margin-top:16px">סינון:</p><div class="t"><table><tr><th>פרמטר</th><th>ערך</th></tr><tr><td><code>from</code>, <code>to</code></td><td>תאריכים, למשל <code>2026-12-25</code></td></tr><tr><td><code>line</code></td><td><code>L1</code>, <code>L3</code> או <code>L4</code></td></tr><tr><td><code>state</code></td><td><code>ok</code>, <code>partial</code>, <code>down</code>, <code>closed</code> או <code>unknown</code>, במצב הקווים בלבד</td></tr><tr><td><code>q</code></td><td>חיפוש בטקסט, בהודעות בלבד</td></tr><tr><td><code>versions=1</code></td><td>כל הגרסאות של כל הודעה, ולא רק האחרונה</td></tr><tr><td><code>limit</code>, <code>offset</code></td><td>דפדוף. עד 5,000 שורות ב-JSON ו-50,000 ב-CSV</td></tr></table></div>
+<p style="margin-top:16px">לדוגמה, כל השיבושים החלקיים בקו L1:</p><pre><code>https://hakala-now-zomerg.xhostd.app/api/history/status?line=L1&amp;state=partial</code></pre>
+<h2>MCP</h2><p>כדי לשאול את הנתונים מתוך Claude או כלי אחר שתומך ב-MCP, מוסיפים מחבר מותאם אישית עם הכתובת הזאת, בלי הזדהות:</p><pre><code>https://hakala-now-zomerg.xhostd.app/mcp</code></pre><p>ב-Claude Code:</p><pre><code>claude mcp add --transport http hakala-now https://hakala-now-zomerg.xhostd.app/mcp</code></pre>
+<h2>איך לקרוא את הנתונים</h2>
+<p>היסטוריית המצבים מתחילה ב-24.12.2026. ארכיון ההודעות מתחיל ב-25.12.2026, וכולל גם הודעות קודמות שעדיין הופיעו אז ברשימה של כפיר.</p>
+<p>המצב נקבע אוטומטית לפי נוסח ההודעות. "סדיר" פירושו שאין הודעה פתוחה על שיבוש, ולא שנבדק שהרכבות נסעו. הודעה שכפיר שכחה לסגור תאריך את השיבוש בנתונים. שעות הפעילות הן הערכה, ואין כאן מיקומי רכבות או איחורים.</p>
+<p>לכל הודעה יש <code>published_local</code>, השעה שכפיר רשמה, ו-<code>returned_local</code>, השעה שבה דווחה חזרה לשגרה. שדות שמסתיימים ב-<code>_local</code> הם בשעון ישראל, ושדות שמסתיימים ב-<code>_at</code> הם ב-UTC.</p>
+<p class="mut">הטקסטים של ההודעות הם של כפיר. זה פרויקט עצמאי ולא שירות רשמי שלה. <a href="https://github.com/zomer-g/hakala-now">הקוד ב-GitHub</a>.</p>
+</main></body></html>

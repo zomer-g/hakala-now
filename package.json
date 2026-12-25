@@ -1,1 +1,1 @@
-{"name":"hakala-now","private":true,"license":"MIT","type":"module","scripts":{"start":"node server/index.js","test":"node --test server/classify.test.js"},"dependencies":{"@hebcal/core":"^5.9.0","pg":"^8.13.0"}}
+{"name":"hakala-now","private":true,"license":"MIT","type":"module","scripts":{"start":"node server/index.js","test":"node --test server/classify.test.js server/history.test.js"},"dependencies":{"@hebcal/core":"^5.9.0","pg":"^8.13.0"},"devDependencies":{"@electric-sql/pglite":"^0.6.4"}}
